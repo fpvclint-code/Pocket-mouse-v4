@@ -154,7 +154,7 @@ class TestMain(unittest.TestCase):
         pm.run_list = pm.run_show = lambda cfg: None
         try:
             _, out = quiet(pm.main, ["--version"])
-            self.assertIn("Pocket Mouse v4", out); self.assertEqual(seen, [])
+            self.assertIn("Pocket Mouse v5", out); self.assertEqual(seen, [])
             quiet(pm.main, ["--check-input"]); self.assertEqual(seen, ["input"]); seen.clear()
             quiet(pm.main, ["--list"]); self.assertEqual(seen, ["input"]); seen.clear()
             quiet(pm.main, ["--show"]); self.assertEqual(seen, ["input"]); seen.clear()

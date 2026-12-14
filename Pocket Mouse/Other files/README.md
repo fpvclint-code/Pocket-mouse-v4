@@ -1,4 +1,4 @@
-# Pocket Mouse (v4 share build) - full guide
+# Pocket Mouse (v5 share build) - full guide
 
 Start with "READ ME FIRST.txt" in the main folder. The settings are in Settings/config.json. The files in this "Other files" folder are the program itself; you don't need to open them.
 
@@ -88,12 +88,13 @@ Example: SA shows up as axis 4, and it reads +1.00 when flipped toward you. Set 
 
 ## Troubleshooting
 
-- **Which version is this?** Pocket Mouse prints its version at startup, for example "Pocket Mouse v4".
+- **Which version is this?** Pocket Mouse prints its version at startup, for example "Pocket Mouse v5".
 - **"Waiting for the radio" / no joystick found:** after a few seconds Pocket Mouse prints "Why no joystick was found", including which ways of reading the radio it tried.
   - If it says the radio **IS plugged in** but can't be read, check Input Monitoring: turn on Terminal in **System Settings > Privacy & Security > Input Monitoring**, quit Terminal completely with **Command-Q**, then double-click **Start Pocket Mouse.command** again.
   - If it says "direct HID ... not installed", double-click **Start Pocket Mouse.command** to install hidapi.
   - If it says **no RadioMaster joystick is visible**, the radio isn't connected as a joystick. Use a data cable in the radio's top USB-C port, and pick **USB Joystick (HID)** when the radio asks.
 - **Terminal isn't in the Input Monitoring list:** in **System Settings > Privacy & Security > Input Monitoring**, click the **+** button under the list, enter your password, go to **Applications > Utilities > Terminal**, click **Open**, turn Terminal's switch on, then quit Terminal completely with **Command-Q** and double-click **Start Pocket Mouse.command** again.
+- **Pointer sticks or jumps when the stick is pushed all the way to the edge (fixed in v5):** older versions asked macOS for pointer positions past the edge of the screen and let one stick axis slow down when the other was pushed to its end. v5 keeps the pointer on the screen, treats the last 3% of stick travel as full speed, and ignores a single bad reading from the radio. If it still sticks, send what "Test My Radio" shows with the stick at each end.
 - **Pointer drifts when the sticks are untouched:** keep auto_center on and the sticks untouched when starting, raise `deadzone`, or calibrate the sticks on the radio (SYS > Hardware > Calibration).
 - **Pointer doesn't move, but show mode sees the sticks:** Accessibility permission isn't on. Start Pocket Mouse again; it opens the Accessibility settings for you.
 - **Terminal isn't in the Accessibility list:** in **System Settings > Privacy & Security > Accessibility**, click the **+** button under the list, enter your password, go to **Applications > Utilities > Terminal**, click **Open**, then turn Terminal's switch on. Then close the Terminal window and double-click **Start Pocket Mouse.command** again.

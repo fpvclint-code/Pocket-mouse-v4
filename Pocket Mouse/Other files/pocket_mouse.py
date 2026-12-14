@@ -12,7 +12,7 @@ Usage:
   python pocket_mouse.py --check-accessibility
 """
 
-VERSION = "Pocket Mouse v4 (share build)"
+VERSION = "Pocket Mouse v5 (share build)"
 import argparse
 import json
 import os
@@ -173,13 +173,17 @@ def describe_source(parsed):
 
 
 # ----------------------------------------------------------------- logic ----
+END_ZONE = 0.03   # top 3% of stick travel = full speed
+MAX_DT = 0.05     # longest time step the cursor maths will use (a stall must not cause a jump)
 def shape(v, deadzone, expo):
     """Deadzone + expo curve. Input -1..1, output -1..1, 0 inside the deadzone."""
     v = _clamp(v, -1.0, 1.0)
     a = abs(v)
     if a <= deadzone:
         return 0.0
-    n = (a - deadzone) / (1.0 - deadzone)
+    # The last END_ZONE of travel counts as full deflection, so a stick (or a radio
+    # calibration) that doesn't quite reach the end still gives full speed.
+    n = min(1.0, (a - deadzone) / max(0.05, 1.0 - deadzone - END_ZONE))
     curved = (1.0 - expo) * n + expo * n * n * n
     return curved if v > 0 else -curved
 
@@ -193,11 +197,8 @@ def cursor_velocity(x, y, cfg):
         cx = -cx
     if cfg.get("invert_cursor_y"):
         cy = -cy
-    mag = (cx * cx + cy * cy) ** 0.5
-    if mag == 0.0:
-        return 0.0, 0.0
-    if mag > 1.0:  # diagonals shouldn't be faster than full stick
-        cx, cy = cx / mag, cy / mag
+    # Each axis is scaled on its own. (Scaling the pair down to a unit circle made one
+    # axis slow down when the other was pushed to its end - that felt like sticking.)
     speed = float(cfg["max_speed_px_per_sec"])
     return cx * speed, cy * speed
 
@@ -683,8 +684,11 @@ class ReportLayout:
     def expected_len(self):
         return self.report_bytes + (1 if self.report_id else 0)
 
-    def parse(self, report):
-        """report -> (axes, buttons, hats) or None if it doesn't fit this layout."""
+    def parse(self, report, strict=False):
+        """report -> (axes, buttons, hats) or None if it doesn't fit this layout.
+        strict=True also rejects a report whose axis value is far outside the axis range
+        (a glitch). Values only slightly out of range (e.g. channel limits above 100%) are
+        always clamped to full deflection."""
         try:
             data = bytes(bytearray(report))
         except (TypeError, ValueError):
@@ -703,6 +707,8 @@ class ReportLayout:
             if signed and v >= (1 << (sz - 1)):
                 v -= 1 << sz
             half = (lmax - lmin) / 2.0
+            if strict and half > 0 and (v < lmin - half * 0.5 or v > lmax + half * 0.5):
+                return None
             axes.append(_clamp((v - (lmin + lmax) / 2.0) / half, -1.0, 1.0) if half > 0 else 0.0)
         hats = []
         for off, sz, lmin, lmax in self.hats:
@@ -898,6 +904,7 @@ class HidInput:
         self.clock = clock or time.monotonic
         self.read_size = max(64, layout.expected_len() + 1)
         self._const_first = None
+        self._bad = 0
         decoded = self._decode(first_report)
         self.state = decoded or ([0.0] * layout.n_axes, [0] * layout.n_buttons, [])
         self.last_report = self.clock()
@@ -913,7 +920,17 @@ class HidInput:
                 report = report[1:]
             elif len(report) < 19:
                 return None
-        return self.layout.parse(report)
+        st = self.layout.parse(report, strict=True)
+        if st is not None:
+            self._bad = 0
+            return st
+        st = self.layout.parse(report)
+        if st is None:
+            return None
+        # An axis value far outside its range: drop a glitch, but if it keeps happening
+        # trust the radio (its range may simply be wider than it says) - values are clamped.
+        self._bad += 1
+        return st if self._bad > 3 else None
 
     def poll(self):
         got = None
@@ -1202,6 +1219,85 @@ def wait_for_input(cfg, diagnose=None, clock=None, opener=None):
         time.sleep(1.0)
 
 
+# ---- moving the pointer ----
+def get_display_rects():
+    """Pixel rectangles (x0, y0, x1, y1), inclusive, of every active display, or None if unknown."""
+    try:
+        import Quartz
+        _err, ids, count = Quartz.CGGetActiveDisplayList(16, None, None)
+        rects = []
+        for d in list(ids)[:count]:
+            b = Quartz.CGDisplayBounds(d)
+            rects.append((float(b.origin.x), float(b.origin.y),
+                          float(b.origin.x + b.size.width - 1), float(b.origin.y + b.size.height - 1)))
+        return rects or None
+    except Exception:
+        return None
+
+
+def clamp_to_displays(x, y, rects):
+    """Nearest point to (x, y) that is on a display. With no display info, returns it unchanged."""
+    if not rects:
+        return x, y
+    best = None
+    for x0, y0, x1, y1 in rects:
+        cx, cy = min(max(x, x0), x1), min(max(y, y0), y1)
+        d = (cx - x) ** 2 + (cy - y) ** 2
+        if best is None or d < best[0]:
+            best = (d, cx, cy)
+    return best[1], best[2]
+
+
+class CursorMover:
+    """Moves the pointer by whole pixels and never asks for a spot off the screen.
+
+    pynput's own relative move reads the pointer back from macOS every time and then asks for
+    a position that can be past the screen edge; at the edges that reads back wrong or is
+    ignored, so the pointer stuck or jumped. Here we remember where we put the pointer, keep
+    every target on a display, and only re-read it if something else (a real mouse) moved it."""
+
+    RESYNC_PX = 6.0
+    REFRESH_SECS = 2.0
+
+    def __init__(self, mouse, rects_fn=None, clock=None):
+        self.mouse = mouse
+        self.rects_fn = rects_fn if rects_fn is not None else get_display_rects
+        self.clock = clock or time.monotonic
+        self.rects = self.rects_fn()
+        self._rects_at = self.clock()
+        self.pos = None
+
+    def reset(self):
+        self.pos = None
+
+    def _read(self):
+        try:
+            p = self.mouse.position
+            return float(p[0]), float(p[1])
+        except Exception:
+            return None
+
+    def move(self, dx, dy):
+        """Move by (dx, dy) pixels. Returns the (dx, dy) actually applied."""
+        now = self.clock()
+        if now - self._rects_at > self.REFRESH_SECS:
+            self._rects_at = now
+            self.rects = self.rects_fn() or self.rects
+        actual = self._read()
+        if not self.rects or actual is None:
+            self.mouse.move(dx, dy)   # no screen info: plain relative move
+            return dx, dy
+        if self.pos is None or abs(actual[0] - self.pos[0]) > self.RESYNC_PX \
+                or abs(actual[1] - self.pos[1]) > self.RESYNC_PX:
+            self.pos = clamp_to_displays(actual[0], actual[1], self.rects)
+        nx, ny = clamp_to_displays(self.pos[0] + dx, self.pos[1] + dy, self.rects)
+        ax, ay = nx - self.pos[0], ny - self.pos[1]
+        if ax or ay:
+            self.mouse.position = (nx, ny)
+            self.pos = (nx, ny)
+        return ax, ay
+
+
 # ---- stick centre ----
 def apply_center(v, c):
     """Shift a stick reading so its resting position c becomes 0, keeping full travel at +/-1."""
@@ -1209,7 +1305,7 @@ def apply_center(v, c):
         return v
     d = v - c
     span = (1.0 - c) if d >= 0 else (1.0 + c)
-    return _clamp(d / max(span, 0.1), -1.0, 1.0)
+    return _clamp(d / max(span, 0.3), -1.0, 1.0)
 
 
 def capture_center(inp, cfg, duration=0.5, clock=None, sleep=None, say=print):
@@ -1232,7 +1328,7 @@ def capture_center(inp, cfg, duration=0.5, clock=None, sleep=None, say=print):
         if not vals:
             continue
         mean = sum(vals) / len(vals)
-        if max(vals) - min(vals) > 0.1 or abs(mean) > 0.5:
+        if max(vals) - min(vals) > 0.1 or abs(mean) > 0.35:
             notes.append("axis %d not at rest, using 0" % i)
             centers[i] = 0.0
         else:
@@ -1298,6 +1394,7 @@ def run_mouse(cfg):
         print("Could not load mouse control (pynput): %s" % e)
         return 1
     mouse = Controller()
+    mover = CursorMover(mouse)
 
     enable_src = parse_source(cfg.get("enable_switch"))
     scroll_src = parse_source(cfg.get("scroll_enable"))
@@ -1356,6 +1453,7 @@ def run_mouse(cfg):
                         continue
                 last = time.monotonic()
                 frac_x = frac_y = scroll_acc = 0.0
+                mover.reset()
             try:
                 axes, buttons, _hats = inp.poll()
             except InputLost as e:
@@ -1367,7 +1465,7 @@ def run_mouse(cfg):
                 continue
 
             now = time.monotonic()
-            dt = min(0.1, max(0.0, now - last))
+            dt = min(MAX_DT, max(0.0, now - last))
             last = now
 
             enabled = True if enable_src is None else source_active(enable_src, axes, buttons, thr)
@@ -1392,7 +1490,11 @@ def run_mouse(cfg):
                 if mx or my:
                     frac_x -= mx
                     frac_y -= my
-                    mouse.move(mx, my)
+                    ax, ay = mover.move(mx, my)
+                    if ax != mx:      # hit the edge of the screen: don't wind up more movement
+                        frac_x = 0.0
+                    if ay != my:
+                        frac_y = 0.0
 
                 if scroll_src is not None and scroll_on:
                     s = shape(axis(cfg["scroll_axis"]), cfg["scroll_deadzone"], cfg["expo"])

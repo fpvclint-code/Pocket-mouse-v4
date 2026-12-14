@@ -49,8 +49,9 @@ class TestVelocity(unittest.TestCase):
         self.assertGreater(pm.cursor_velocity(0.0, -1.0, self.cfg)[1], 0)
 
     def test_speed_cap(self):
-        vx, vy = pm.cursor_velocity(1.0, 1.0, self.cfg)
-        self.assertLessEqual((vx * vx + vy * vy) ** 0.5, self.cfg["max_speed_px_per_sec"] + 1e-6)
+        vx, vy = pm.cursor_velocity(1.0, 1.0, self.cfg)   # each axis is capped on its own
+        self.assertLessEqual(abs(vx), self.cfg["max_speed_px_per_sec"] + 1e-6)
+        self.assertLessEqual(abs(vy), self.cfg["max_speed_px_per_sec"] + 1e-6)
 
 
 class TestSources(unittest.TestCase):

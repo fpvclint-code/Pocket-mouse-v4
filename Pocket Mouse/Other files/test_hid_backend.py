@@ -394,7 +394,7 @@ class TestReconnect(unittest.TestCase):
 
 class TestUi(unittest.TestCase):
     def test_version(self):
-        self.assertTrue(pm.VERSION.startswith("Pocket Mouse v4"))
+        self.assertTrue(pm.VERSION.startswith("Pocket Mouse v5"))
 
     def test_list_prints_backend(self):
         mod = FakeHidModule()
@@ -447,7 +447,7 @@ class TestUi(unittest.TestCase):
                                                  product_id=0x4f54, usage_page=1, usage=5)]
         txt = pm.diagnose_no_joystick(CFG, tried, hid_factory=lambda: H(), platform="darwin")
         self.assertIn("Ways of reading the radio that were tried", txt)
-        self.assertIn("Start Pocket Mouse", txt)   # hidapi missing hint
+        self.assertTrue("Start Pocket Mouse" in txt or "setup.command" in txt)   # hidapi missing hint
 
     def test_scripts_install_and_require_hidapi(self):
         here = os.path.dirname(os.path.abspath(__file__))

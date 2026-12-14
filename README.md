@@ -2,6 +2,8 @@
 
 Pocket Mouse lets a RadioMaster Pocket, or any EdgeTX radio in USB Joystick (HID) mode, control the Mac mouse cursor.
 
+This is v5. It fixes the cursor sticking or jumping at full stick and at the screen edges.
+
 ## Download
 
 **[Download Pocket Mouse for Mac](https://github.com/fpvclint-code/Pocket-mouse-v4/raw/main/Pocket-Mouse-for-Mac.zip)**
@@ -21,6 +23,8 @@ Original download: [pocket-mouse.zip](https://github.com/fpvclint-code/Pocket-mo
 
 1. Unzip `Pocket-Mouse-for-Mac.zip`.
 2. Right-click **Start Pocket Mouse**, choose **Open**, then click **Open** again. macOS blocks a first open from a download; you only need the right-click once.
+
+   If macOS says it can't verify the app, click **Done**, then **System Settings > Privacy & Security > Open Anyway**.
 3. The first start installs what it needs. It takes a minute and needs the internet. If a window asks to install "command line developer tools", click Install and wait.
 4. macOS asks for two permissions. In **System Settings > Privacy & Security**, turn **Terminal** on in both of these lists:
    - **Input Monitoring** (so it can see the radio)
