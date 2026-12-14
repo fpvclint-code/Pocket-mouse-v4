@@ -8,6 +8,8 @@ Pocket Mouse lets a RadioMaster Pocket, or any EdgeTX radio in USB Joystick (HID
 
 That zip is the whole app. Unzip it and you get one folder named `Pocket Mouse`.
 
+Original download: [pocket-mouse.zip](https://github.com/fpvclint-code/Pocket-mouse-v4/raw/main/pocket-mouse.zip)
+
 ## What you need
 
 - A Mac
