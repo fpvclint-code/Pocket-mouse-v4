@@ -1,0 +1,44 @@
+POCKET MOUSE - READ ME FIRST
+===========================
+
+WHAT IT DOES
+  Lets you move and click your Mac's mouse with your radio controller's sticks.
+
+WHAT YOU NEED
+  - A Mac
+  - A radio that runs EdgeTX (for example a RadioMaster Pocket)
+  - A USB cable that carries data (some charging cables don't)
+  - On the radio: plug in the USB cable and choose "USB Joystick (HID)" when it asks.
+
+FIRST TIME
+  1. Right-click (or Control-click) "Start Pocket Mouse.command", choose Open,
+     then click Open again. (Double-clicking may say it can't be opened because
+     it's from an unidentified developer. You only need to do this once.)
+  2. The first start installs what it needs. It takes a minute and needs the internet.
+     If a pop-up asks to install "command line developer tools", click Install and wait.
+  3. macOS will ask for two permissions. In each list, turn ON Terminal:
+       - Input Monitoring  (lets it see the radio)
+       - Accessibility     (lets it move the mouse)
+     If Terminal isn't in a list, click + under the list, go to
+     Applications > Utilities > Terminal, and click Open.
+  4. Quit Terminal completely with Command-Q (choose "Quit & Reopen" if asked),
+     then double-click "Start Pocket Mouse.command" again.
+
+CONTROLS (as shipped)
+  - Right stick: moves the mouse pointer.
+  - Left stick pushed UP (throttle): left click. Keep it pushed up and move the
+    right stick to drag.
+  - Button 1: right click.
+  - Leave the sticks alone for a second when it starts, so it can learn where
+    "middle" is.
+
+STOP
+  Press Control-C in the Terminal window, or close the window.
+
+IF SOMETHING GOES THE WRONG WAY
+  Double-click "Test My Radio.command" to see the live numbers for each stick
+  and switch. Then edit the settings in "Settings/config.json" (open it with
+  TextEdit). "Other files/README.md" explains every setting.
+
+AFTER THE FIRST TIME
+  Just double-click "Start Pocket Mouse.command".
