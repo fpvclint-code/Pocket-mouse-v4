@@ -1,0 +1,78 @@
+#!/bin/bash
+# Pocket Mouse.app v2 launcher.
+# Starts Pocket Mouse inside a Terminal window, so it uses Terminal's
+# Input Monitoring and Accessibility permissions (the same ones run.command used).
+
+CONTENTS="$(cd "$(dirname "$0")/.." && pwd)"
+SRC="$CONTENTS/Resources/pocket-mouse"
+SUPPORT="$HOME/Library/Application Support/Pocket Mouse"
+START="$SUPPORT/Start Pocket Mouse.command"
+LOG="$HOME/Library/Logs/Pocket Mouse.log"
+LOCK="$SUPPORT/lock"
+LAUNCHING="$SUPPORT/launching"
+
+mkdir -p "$SUPPORT" "$HOME/Library/Logs"
+log() { echo "[$(date '+%Y-%m-%d %H:%M:%S')] app: $*" >> "$LOG"; }
+log "---- Pocket Mouse.app opened ----"
+
+# Already running (or just starting)? Then just reopen the settings page.
+if [ -d "$LOCK" ]; then
+  OLD="$(cat "$LOCK/pid" 2>/dev/null)"
+  if [ -n "$OLD" ] && kill -0 "$OLD" 2>/dev/null; then
+    PORT="$(cat "$SUPPORT/port" 2>/dev/null)"
+    if [ -n "$PORT" ] && /usr/bin/curl -s -m 2 "http://127.0.0.1:$PORT/api/ping" 2>/dev/null | grep -q pocket-mouse; then
+      log "Already running (pid $OLD); reopening settings page on port $PORT"
+      open "http://127.0.0.1:$PORT/"
+    else
+      log "Already running (pid $OLD); no settings page found, bringing Terminal forward"
+      open -a Terminal
+    fi
+    exit 0
+  fi
+  rm -rf "$LOCK"
+fi
+if [ -f "$LAUNCHING" ]; then
+  NOW="$(date +%s)"; THEN="$(cat "$LAUNCHING" 2>/dev/null || echo 0)"
+  case "$THEN" in ''|*[!0-9]*) THEN=0 ;; esac
+  if [ $((NOW - THEN)) -lt 20 ]; then
+    log "Start already requested a moment ago; bringing Terminal forward"
+    open -a Terminal
+    exit 0
+  fi
+fi
+
+# Only pop-up: Python 3 missing.
+find_python() {
+  local c
+  for c in /opt/homebrew/bin/python3 /usr/local/bin/python3 \
+           /Library/Frameworks/Python.framework/Versions/Current/bin/python3 /usr/bin/python3; do
+    [ -x "$c" ] || continue
+    if [ "$c" = "/usr/bin/python3" ] && ! /usr/bin/xcode-select -p >/dev/null 2>&1; then continue; fi
+    if "$c" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)' >/dev/null 2>&1; then
+      return 0
+    fi
+  done
+  return 1
+}
+if ! find_python; then
+  log "ERROR: no Python 3.9+ found"
+  ans="$(/usr/bin/osascript -e 'display dialog "Pocket Mouse needs Python 3, and it was not found.\n\nInstall it from python.org, then open Pocket Mouse again." with title "Pocket Mouse" buttons {"Open python.org", "Cancel"} default button "Open python.org" with icon caution' 2>/dev/null)"
+  case "$ans" in *"Open python.org"*) open "https://www.python.org/downloads/macos/" ;; esac
+  exit 1
+fi
+
+# Refresh the start script every time, pointing at this copy of the app.
+cat > "$START" <<EOF
+#!/bin/bash
+# Written by Pocket Mouse.app each time it opens. Starts Pocket Mouse in Terminal.
+export PM_SRC="$SRC"
+exec /bin/bash "$SRC/start.sh"
+EOF
+chmod +x "$START"
+date +%s > "$LAUNCHING"
+log "Opening Terminal with: $START"
+if ! open -a Terminal "$START"; then
+  log "ERROR: could not open Terminal"
+  rm -f "$LAUNCHING"
+fi
+exit 0

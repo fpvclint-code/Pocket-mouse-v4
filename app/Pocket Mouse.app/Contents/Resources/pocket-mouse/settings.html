@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pocket Mouse</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/icon.png">
+<style>
+:root{
+  --bg:#0c1018; --panel:#141a26; --panel2:#19212f; --line:#243047; --text:#e8edf6; --muted:#8b97ad;
+  --accent:#4da3ff; --accent2:#2f7fe0; --good:#3ddc97; --warn:#ffb84d; --bad:#ff6b6b; --r:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+body{background:radial-gradient(1200px 600px at 20% -10%,#16233a 0%,transparent 60%),var(--bg);min-height:100vh}
+.wrap{max-width:1180px;margin:0 auto;padding:22px 22px 60px}
+header{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+header img{width:56px;height:56px;border-radius:13px;box-shadow:0 6px 22px #0008}
+header h1{margin:0;font-size:26px;letter-spacing:.2px}
+header .ver{color:var(--muted);font-size:13px}
+header button{white-space:nowrap}
+.spacer{flex:1}
+.pills{display:flex;gap:8px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:7px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;color:var(--muted)}
+.pill i{width:9px;height:9px;border-radius:50%;background:var(--muted);display:inline-block}
+.pill.ok i{background:var(--good);box-shadow:0 0 8px var(--good)} .pill.ok{color:var(--text)}
+.pill.bad i{background:var(--bad);box-shadow:0 0 8px var(--bad)} .pill.bad{color:var(--text)}
+.pill.warn i{background:var(--warn)} .pill.warn{color:var(--text)}
+button{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 14px;cursor:pointer;transition:.15s}
+button:hover{border-color:#3a4c6d;background:#1e283a}
+button.primary{background:linear-gradient(180deg,var(--accent),var(--accent2));border-color:transparent;color:#04101f;font-weight:650}
+button.primary:hover{filter:brightness(1.08)}
+button.paused{background:linear-gradient(180deg,#ffc56b,#f0a030);color:#2a1a00;border-color:transparent;font-weight:650}
+button.danger{color:#ffb1b1;border-color:#5a2c35;background:#2a1a20}
+button.danger:hover{background:#3a2028}
+button.small{padding:5px 10px;font-size:13px;border-radius:8px}
+.grid{display:grid;grid-template-columns:minmax(330px,420px) 1fr;gap:18px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.col{display:flex;flex-direction:column;gap:18px}
+.card{background:linear-gradient(180deg,var(--panel),#111723);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.card h2{margin:0 0 4px;font-size:16px;letter-spacing:.3px}
+.card .sub{color:var(--muted);font-size:13px;margin:0 0 14px}
+.sticks{display:flex;gap:18px;justify-content:space-around;flex-wrap:wrap}
+.stick{text-align:center}
+.stick svg{width:150px;height:150px;display:block;margin:0 auto 6px}
+.stick .cap{font-size:13px;color:var(--muted)}
+.axes{margin-top:14px;display:grid;gap:6px}
+.axis{display:grid;grid-template-columns:128px 1fr 44px;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}
+.axis .bar{height:8px;background:#0b0f18;border:1px solid var(--line);border-radius:6px;position:relative;overflow:hidden}
+.axis .bar b{position:absolute;top:0;bottom:0;background:var(--accent);border-radius:6px}
+.axis .bar:after{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:#3a4a68}
+.axis .tag{color:var(--accent);font-size:11px;margin-left:4px;white-space:nowrap}
+.axis .val{text-align:right;font-variant-numeric:tabular-nums}
+.btns{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.btn{width:30px;height:26px;border-radius:7px;background:#0b0f18;border:1px solid var(--line);font-size:11px;color:var(--muted);display:grid;place-items:center}
+.btn.on{background:var(--good);color:#03170e;border-color:var(--good);box-shadow:0 0 10px #3ddc9780}
+.label-sm{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin:14px 0 2px}
+.row{display:grid;grid-template-columns:minmax(150px,230px) 1fr;gap:6px 18px;padding:12px 0;border-top:1px solid #1d2638;align-items:center}
+.row:first-of-type{border-top:0}
+.row .name{font-weight:600}
+.row .hint{color:var(--muted);font-size:12.5px;margin-top:2px;font-weight:400}
+.ctl{display:flex;align-items:center;gap:10px;min-width:0}
+.ctl input[type=range]{flex:1;min-width:80px;accent-color:var(--accent);height:26px}
+.ctl .v{min-width:74px;text-align:right;font-variant-numeric:tabular-nums;color:var(--accent);font-weight:600}
+select,input[type=text]{background:#0b0f18;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:8px 10px;font:inherit;min-width:0}
+select{flex:1}
+input[type=text]{flex:1}
+select:focus,input[type=text]:focus{outline:2px solid #2f7fe066;border-color:var(--accent)}
+.switch{position:relative;width:46px;height:26px;flex:none}
+.switch input{opacity:0;width:0;height:0}
+.switch span{position:absolute;inset:0;background:#26324a;border-radius:999px;transition:.18s;cursor:pointer}
+.switch span:before{content:"";position:absolute;width:20px;height:20px;left:3px;top:3px;background:#cfd8ea;border-radius:50%;transition:.18s}
+.switch input:checked+span{background:var(--accent2)}
+.switch input:checked+span:before{transform:translateX(20px);background:#fff}
+.led{width:10px;height:10px;border-radius:50%;background:#26324a;flex:none}
+.led.on{background:var(--good);box-shadow:0 0 9px var(--good)}
+.learning{color:var(--warn);font-size:13px}
+.curve{width:100%;height:120px;display:block;background:#0b0f18;border:1px solid var(--line);border-radius:10px;margin-top:8px}
+.footer{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.footer .note{color:var(--muted);font-size:13px}
+#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(40px);background:#1d2a41;border:1px solid #34476a;padding:10px 18px;border-radius:12px;opacity:0;transition:.25s;pointer-events:none;z-index:5;max-width:90vw}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast.err{background:#3a1f27;border-color:#7a3340}
+#gone{position:fixed;inset:0;background:#0c1018ee;display:none;place-items:center;text-align:center;z-index:9;padding:30px}
+#gone.show{display:grid}
+#gone h2{font-size:24px;margin:0 0 8px}
+#gone p{color:var(--muted);margin:0}
+.status-line{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;font-size:13.5px;color:var(--muted)}
+.status-line b{color:var(--text)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img src="/icon.png" alt="">
+    <div>
+      <h1>Pocket Mouse</h1>
+      <div class="ver" id="ver">Settings</div>
+    </div>
+    <div class="spacer"></div>
+    <div class="pills">
+      <span class="pill" id="p-radio"><i></i><span>Radio</span></span>
+      <span class="pill" id="p-ax"><i></i><span>Accessibility</span></span>
+      <span class="pill" id="p-im"><i></i><span>Input Monitoring</span></span>
+    </div>
+    <button id="pause" class="primary">Pause mouse</button>
+  </header>
+
+  <div class="grid">
+    <div class="col">
+      <div class="card">
+        <h2>Live view</h2>
+        <p class="sub" id="live-sub">Move the sticks and flip switches on your radio.</p>
+        <div class="sticks">
+          <div class="stick">
+            <svg viewBox="-75 -75 150 150" id="stick-r">
+              <rect x="-70" y="-70" width="140" height="140" rx="22" fill="#0b0f18" stroke="#243047"/>
+              <line x1="-70" y1="0" x2="70" y2="0" stroke="#243047"/><line x1="0" y1="-70" x2="0" y2="70" stroke="#243047"/>
+              <circle r="46" fill="none" stroke="#243047" stroke-dasharray="3 4"/>
+              <circle class="dot" r="9" fill="#4da3ff" stroke="#bfe0ff" stroke-width="2"/>
+            </svg>
+            <div class="cap"><b style="color:var(--text)">Right stick</b><br>dot = where the pointer goes</div>
+          </div>
+          <div class="stick">
+            <svg viewBox="-75 -75 150 150" id="stick-l">
+              <rect x="-70" y="-70" width="140" height="140" rx="22" fill="#0b0f18" stroke="#243047"/>
+              <line x1="-70" y1="0" x2="70" y2="0" stroke="#243047"/><line x1="0" y1="-70" x2="0" y2="70" stroke="#243047"/>
+              <circle r="46" fill="none" stroke="#243047" stroke-dasharray="3 4"/>
+              <circle class="dot" r="9" fill="#3ddc97" stroke="#c8ffe6" stroke-width="2"/>
+            </svg>
+            <div class="cap"><b style="color:var(--text)">Left stick</b><br>throttle and yaw</div>
+          </div>
+        </div>
+        <div class="label-sm">Axes</div>
+        <div class="axes" id="axes"></div>
+        <div class="label-sm">Buttons / switches</div>
+        <div class="btns" id="btns"></div>
+        <div class="status-line" id="mode-line"></div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="card" id="g-cursor"><h2>Pointer</h2><p class="sub">How the right stick moves the mouse pointer. Changes apply instantly.</p>
+        <canvas class="curve" id="curve" width="900" height="240"></canvas></div>
+      <div class="card" id="g-buttons"><h2>Buttons and switches</h2><p class="sub">Pick a switch from the list, or press Learn and flip the switch on your radio.</p></div>
+      <div class="card" id="g-scroll"><h2>Scrolling</h2><p class="sub">Scroll web pages and documents with a stick.</p></div>
+      <div class="card" id="g-advanced"><h2>Advanced</h2><p class="sub">Most people never need these.</p></div>
+      <div class="footer">
+        <button id="reset">Reset to defaults</button>
+        <button id="recenter">Re-center sticks</button>
+        <div class="spacer"></div>
+        <span class="note" id="saved-note">Saved automatically</span>
+        <button id="quit" class="danger">Quit Pocket Mouse</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="toast"></div>
+<div id="gone"><div><h2 id="gone-h">Pocket Mouse has stopped</h2><p id="gone-p">You can close this tab. To use it again, open Pocket Mouse from Applications.</p></div></div>
+
+<script>
+const TOKEN = "__TOKEN__";
+let schema = [], S = null, built = false, lastResultId = 0, nAxes = 8, nButtons = 16;
+const controls = {};      // key -> {el, set(value), row}
+const touched = {};       // key -> time of last user edit
+const $ = (id) => document.getElementById(id);
+
+function toast(msg, err) {
+  const t = $("toast"); t.textContent = msg; t.className = "show" + (err ? " err" : "");
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.className = "", err ? 3500 : 1800);
+}
+async function api(path, body) {
+  const opt = body === undefined ? {} : {method: "POST", headers: {"Content-Type": "application/json", "X-PM-Token": TOKEN}, body: JSON.stringify(body)};
+  const r = await fetch(path, opt);
+  let j = {}; try { j = await r.json(); } catch (e) {}
+  j._status = r.status; return j;
+}
+
+// ---------- sources (buttons / switches)
+function srcLabel(v) {
+  if (v === null || v === undefined || v === "") return "Not set";
+  if (typeof v === "number") return "Button " + v;
+  const m = /^a(\d+)(-?)$/.exec(String(v));
+  if (m) return "Axis " + m[1] + (m[2] ? " low side (\u2212)" : " high side (+)");
+  return String(v);
+}
+function srcValue(v) { return v === null || v === undefined ? "" : String(v); }
+function parseSrc(v) {
+  if (v === null || v === undefined || v === "") return null;
+  if (typeof v === "number") return ["b", v, 1];
+  const m = /^a(\d+)(-?)$/.exec(String(v)); if (m) return ["a", +m[1], m[2] ? -1 : 1];
+  const b = /^b?(\d+)$/.exec(String(v)); return b ? ["b", +b[1], 1] : null;
+}
+function srcActive(v) {
+  const p = parseSrc(v); if (!p || !S) return false;
+  if (p[0] === "b") return !!S.buttons[p[1]];
+  const a = S.axes[p[1]]; return a !== undefined && a * p[2] >= S.config.axis_threshold;
+}
+function sourceOptions(sel, current) {
+  const opts = [["", "Not set"]];
+  for (let i = 0; i < Math.max(nButtons, 1); i++) opts.push([String(i), "Button " + i]);
+  for (let i = 0; i < nAxes; i++) { opts.push(["a" + i, srcLabel("a" + i)]); opts.push(["a" + i + "-", srcLabel("a" + i + "-")]); }
+  const cur = srcValue(current);
+  if (cur !== "" && !opts.some(o => o[0] === cur)) opts.push([cur, srcLabel(current)]);
+  const key = JSON.stringify(opts);
+  if (sel.dataset.opts !== key) {
+    sel.dataset.opts = key; sel.innerHTML = "";
+    for (const [v, l] of opts) { const o = document.createElement("option"); o.value = v; o.textContent = l; sel.appendChild(o); }
+  }
+  sel.value = cur;
+}
+
+// ---------- building the settings controls from the schema
+function fmt(item, v) {
+  if (item.percent) return Math.round(v * 100) + "%";
+  return (item.int ? Math.round(v) : v) + (item.unit || "");
+}
+async function send(updates) {
+  for (const k in updates) touched[k] = Date.now();
+  const r = await api("/api/config", {updates});
+  if (r.ok) {
+    $("saved-note").textContent = r.saved ? "Saved" : "Applied (couldn't save: " + r.save_error + ")";
+    toast(r.saved ? "Saved" : "Applied, but couldn't save the file", !r.saved);
+    S.config = r.config; drawCurve();
+  } else {
+    const first = Object.entries(r.errors || {})[0];
+    toast(first ? first[1] : (r.error || "That change wasn't accepted"), true);
+    if (r.config) { S.config = r.config; for (const k in updates) delete touched[k]; refreshControls(); }
+  }
+}
+function makeRow(item) {
+  const row = document.createElement("div"); row.className = "row";
+  const name = document.createElement("div"); name.className = "name";
+  name.innerHTML = ""; const t = document.createElement("div"); t.textContent = item.label;
+  const h = document.createElement("div"); h.className = "hint"; h.textContent = item.hint;
+  name.appendChild(t); name.appendChild(h);
+  const ctl = document.createElement("div"); ctl.className = "ctl";
+  row.appendChild(name); row.appendChild(ctl);
+  let c = {row};
+  if (item.kind === "slider") {
+    const r = document.createElement("input"); r.type = "range";
+    r.min = item.smin !== undefined ? item.smin : item.min; r.max = item.smax !== undefined ? item.smax : item.max; r.step = item.step;
+    const v = document.createElement("span"); v.className = "v";
+    let timer;
+    r.addEventListener("input", () => { v.textContent = fmt(item, +r.value); touched[item.key] = Date.now(); S.config[item.key] = +r.value; if (item.key === "deadzone" || item.key === "expo") drawCurve();
+      clearTimeout(timer); timer = setTimeout(() => send({[item.key]: +r.value}), 140); });
+    ctl.appendChild(r); ctl.appendChild(v);
+    c.set = (val) => { r.value = val; v.textContent = fmt(item, val); };
+  } else if (item.kind === "toggle") {
+    const l = document.createElement("label"); l.className = "switch";
+    const i = document.createElement("input"); i.type = "checkbox"; const s = document.createElement("span");
+    l.appendChild(i); l.appendChild(s); ctl.appendChild(l);
+    i.addEventListener("change", () => send({[item.key]: i.checked}));
+    c.set = (val) => { i.checked = !!val; };
+  } else if (item.kind === "axis") {
+    const sel = document.createElement("select"); ctl.appendChild(sel);
+    sel.addEventListener("change", () => send({[item.key]: +sel.value}));
+    c.set = (val) => {
+      const key = nAxes + ":" + val; if (sel.dataset.k !== key) {
+        sel.dataset.k = key; sel.innerHTML = "";
+        const n = Math.max(nAxes, val + 1);
+        for (let i = 0; i < n; i++) { const o = document.createElement("option"); o.value = i; o.textContent = "Axis " + i; sel.appendChild(o); }
+      }
+      sel.value = val; };
+  } else if (item.kind === "source") {
+    const led = document.createElement("span"); led.className = "led";
+    const sel = document.createElement("select");
+    const learn = document.createElement("button"); learn.className = "small"; learn.textContent = "Learn";
+    const msg = document.createElement("span"); msg.className = "learning";
+    ctl.appendChild(led); ctl.appendChild(sel); ctl.appendChild(learn); ctl.appendChild(msg);
+    sel.addEventListener("change", () => send({[item.key]: sel.value === "" ? null : (/^\d+$/.test(sel.value) ? +sel.value : sel.value)}));
+    learn.addEventListener("click", async () => {
+      if (S.learn.target === item.key) { await api("/api/learn", {cancel: true}); return; }
+      const r = await api("/api/learn", {target: item.key});
+      if (!r.ok) toast(r.error || "Couldn't start learning", true);
+    });
+    c.set = (val) => sourceOptions(sel, val);
+    c.tick = () => {
+      led.className = "led" + (srcActive(S.config[item.key]) ? " on" : "");
+      const learning = S.learn.target === item.key;
+      learn.textContent = learning ? "Cancel" : "Learn";
+      msg.textContent = learning ? "Flip the switch on your radio\u2026 " + Math.ceil(S.learn.seconds_left) + "s" : "";
+    };
+  } else if (item.kind === "text") {
+    const i = document.createElement("input"); i.type = "text"; ctl.appendChild(i);
+    i.addEventListener("change", () => send({[item.key]: i.value}));
+    c.set = (val) => { i.value = (val || []).join(", "); };
+    c.el = i;
+  }
+  controls[item.key] = c;
+  return row;
+}
+function buildControls() {
+  for (const g of ["cursor", "scroll", "buttons", "advanced"]) {
+    const card = $("g-" + g);
+    for (const item of schema.filter(s => s.group === g)) card.appendChild(makeRow(item));
+  }
+  built = true;
+}
+function refreshControls() {
+  for (const item of schema) {
+    const c = controls[item.key]; if (!c) continue;
+    const recently = touched[item.key] && Date.now() - touched[item.key] < 1500;
+    const active = document.activeElement && c.row.contains(document.activeElement) && document.activeElement.tagName !== "SELECT";
+    if (!recently && !active) c.set(S.config[item.key]);
+    else if (item.kind === "source" || item.kind === "axis") c.set(S.config[item.key]);
+  }
+}
+
+// ---------- live view
+function setDot(svg, x, y) {
+  const d = svg.querySelector(".dot");
+  d.setAttribute("cx", Math.max(-1, Math.min(1, x)) * 56); d.setAttribute("cy", Math.max(-1, Math.min(1, y)) * 56);
+}
+function renderAxes() {
+  const box = $("axes"), n = S.axes.length || nAxes;
+  if (box.children.length !== n) {
+    box.innerHTML = "";
+    for (let i = 0; i < n; i++) {
+      const r = document.createElement("div"); r.className = "axis";
+      r.innerHTML = '<span>Axis ' + i + ' <span class="tag"></span></span><div class="bar"><b></b></div><span class="val">0.00</span>';
+      box.appendChild(r);
+    }
+  }
+  const c = S.config;
+  for (let i = 0; i < n; i++) {
+    const r = box.children[i], v = S.axes[i] || 0, b = r.querySelector(".bar b");
+    const w = Math.abs(v) * 50; b.style.left = (v >= 0 ? 50 : 50 - w) + "%"; b.style.width = w + "%";
+    r.querySelector(".val").textContent = v.toFixed(2);
+    const tags = []; if (i === c.cursor_x_axis) tags.push("pointer X"); if (i === c.cursor_y_axis) tags.push("pointer Y"); if (i === c.scroll_axis) tags.push("scroll");
+    r.querySelector(".tag").textContent = tags.join(" \u00b7 ");
+  }
+  const bt = $("btns"), m = S.buttons.length;
+  if (bt.children.length !== m) {
+    bt.innerHTML = ""; for (let i = 0; i < m; i++) { const d = document.createElement("div"); d.className = "btn"; d.textContent = i; bt.appendChild(d); }
+    if (m === 0) bt.innerHTML = '<span style="color:var(--muted);font-size:13px">No buttons reported yet.</span>';
+  }
+  for (let i = 0; i < m; i++) bt.children[i].classList.toggle("on", !!S.buttons[i]);
+}
+function renderSticks() {
+  const c = S.config, a = S.axes;
+  let x = a[c.cursor_x_axis] || 0, y = a[c.cursor_y_axis] || 0;
+  if (c.invert_cursor_x) x = -x; if (c.invert_cursor_y) y = -y;
+  setDot($("stick-r"), x, y);
+  setDot($("stick-l"), a[3] || 0, -(a[2] || 0));
+}
+
+// ---------- the curve preview
+function shape(v, dz, expo) {
+  const a = Math.abs(v); if (a <= dz) return 0;
+  const n = Math.min(1, (a - dz) / Math.max(0.05, 1 - dz - 0.03));
+  return (1 - expo) * n + expo * n * n * n;
+}
+function drawCurve() {
+  const cv = $("curve"); if (!cv || !S) return; const g = cv.getContext("2d"), W = cv.width, H = cv.height;
+  g.clearRect(0, 0, W, H);
+  g.strokeStyle = "#243047"; g.lineWidth = 1;
+  for (let i = 1; i < 4; i++) { g.beginPath(); g.moveTo(i * W / 4, 0); g.lineTo(i * W / 4, H); g.stroke(); g.beginPath(); g.moveTo(0, i * H / 4); g.lineTo(W, i * H / 4); g.stroke(); }
+  const c = S.config; g.beginPath();
+  for (let i = 0; i <= 200; i++) { const v = i / 200, y = shape(v, c.deadzone, c.expo);
+    const px = 8 + v * (W - 16), py = H - 8 - y * (H - 16); i ? g.lineTo(px, py) : g.moveTo(px, py); }
+  g.strokeStyle = "#4da3ff"; g.lineWidth = 4; g.stroke();
+  const a = S.axes[c.cursor_x_axis] !== undefined ? Math.max(Math.abs(S.axes[c.cursor_x_axis]), Math.abs(S.axes[c.cursor_y_axis] || 0)) : 0;
+  if (a > 0.01) { const y = shape(a, c.deadzone, c.expo); g.fillStyle = "#3ddc97"; g.beginPath(); g.arc(8 + a * (W - 16), H - 8 - y * (H - 16), 9, 0, 7); g.fill(); }
+  g.fillStyle = "#8b97ad"; g.font = "20px -apple-system, sans-serif";
+  g.fillText("stick push \u2192", W - 150, H - 16); g.fillText("pointer speed \u2191", 14, 26);
+}
+
+// ---------- status
+function pill(id, cls, text) { const p = $(id); p.className = "pill " + cls; p.lastChild.textContent = text; }
+function renderStatus() {
+  $("ver").textContent = S.app + " \u2014 settings";
+  if (S.connected) { pill("p-radio", "ok", "Radio connected"); $("p-radio").title = S.device || ""; }
+  else { pill("p-radio", "bad", "Radio not found"); $("p-radio").title = "Plug in the radio and choose USB Joystick"; }
+  const P = S.permissions || {};
+  pill("p-ax", P.accessibility === "ok" ? "ok" : P.accessibility === "off" ? "bad" : "warn",
+       P.accessibility === "ok" ? "Accessibility OK" : P.accessibility === "off" ? "Accessibility off (turn on Terminal)" : "Accessibility unknown");
+  pill("p-im", P.input_monitoring === "ok" ? "ok" : P.input_monitoring === "off" ? "bad" : "warn",
+       P.input_monitoring === "ok" ? "Input Monitoring OK" : P.input_monitoring === "off" ? "Input Monitoring off (turn on Terminal)" : "Input Monitoring unknown");
+  const pb = $("pause"); pb.textContent = S.paused ? "Resume mouse" : "Pause mouse"; pb.className = S.paused ? "paused" : "primary";
+  let mode;
+  if (!S.connected) mode = "<b>Waiting for the radio.</b> Plug in the radio and choose USB Joystick.";
+  else if (S.learn.target) mode = "<b>Learning</b> \u2014 mouse control is off while you pick a switch.";
+  else if (S.paused) mode = "<b>Paused.</b> The pointer won't move until you press Resume.";
+  else if (!S.enabled) mode = "<b>Mouse is off</b> \u2014 the on/off switch is off.";
+  else mode = "<b>Mouse control is ON.</b> Use the right stick.";
+  $("mode-line").innerHTML = mode;
+}
+
+// ---------- learn results
+async function handleLearn() {
+  const r = S.learn.result; if (!r || r.id <= lastResultId) return; lastResultId = r.id;
+  if (r.timeout || r.value === null) { toast("Didn't see a switch move. Try Learn again.", true); return; }
+  const v = /^b(\d+)$/.test(r.value) ? +r.value.slice(1) : r.value;
+  await send({[r.target]: v});
+  toast("Set to " + srcLabel(v));
+}
+
+// ---------- main loop
+let failures = 0;
+async function poll() {
+  try {
+    const s = await api("/api/state");
+    if (s._status !== 200) throw new Error("bad");
+    failures = 0; $("gone").classList.remove("show");
+    S = s; nAxes = Math.max(s.axes.length, 8); nButtons = Math.max(s.buttons.length, 8);
+    if (!built) { if (lastResultId === 0 && s.learn.result) lastResultId = s.learn.result.id; buildControls(); }
+    refreshControls(); renderStatus(); renderAxes(); renderSticks(); drawCurve();
+    for (const k in controls) if (controls[k].tick) controls[k].tick();
+    handleLearn();
+  } catch (e) {
+    console.error(String(e && e.stack || e));
+    if (++failures >= 6) { $("gone-h").textContent = "Pocket Mouse has stopped"; $("gone-p").textContent = "You can close this tab. To use it again, open Pocket Mouse from Applications."; $("gone").classList.add("show"); }
+  }
+}
+$("pause").onclick = async () => { await api("/api/pause", {}); poll(); };
+$("recenter").onclick = async () => { await api("/api/recenter", {}); toast("Keep the sticks untouched for a second\u2026"); };
+$("reset").onclick = async () => {
+  if (!confirm("Reset every setting to the defaults?")) return;
+  const r = await api("/api/reset", {}); if (r.ok) { S.config = r.config; for (const k in touched) delete touched[k]; refreshControls(); drawCurve(); toast("Back to defaults"); }
+};
+$("quit").onclick = async () => {
+  if (!confirm("Quit Pocket Mouse? The mouse will stop working.")) return;
+  await api("/api/quit", {});
+  $("gone-h").textContent = "Pocket Mouse has quit"; $("gone-p").textContent = "You can close this tab and the Terminal window."; failures = -999; $("gone").classList.add("show");
+};
+(async () => { schema = await (await fetch("/api/schema")).json(); poll(); setInterval(poll, 90); })();
+</script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+{
+  "_help": "Numbers start at 0. Run ./show.command to see which number each stick or switch is. Switches can be a button number (0, 1, ...) or an axis used as a switch: \"a5\" = axis 5 pushed to the high (+) side, \"a5-\" = axis 5 pushed to the low (-) side. Use null to turn a feature off.",
+  "joystick_name_contains": [
+    "Pocket",
+    "RadioMaster",
+    "EdgeTX"
+  ],
+  "cursor_x_axis": 0,
+  "cursor_y_axis": 1,
+  "invert_cursor_x": false,
+  "invert_cursor_y": true,
+  "deadzone": 0.08,
+  "expo": 0.6,
+  "max_speed_px_per_sec": 1600,
+  "scroll_axis": 3,
+  "invert_scroll": false,
+  "scroll_deadzone": 0.15,
+  "scroll_speed_lines_per_sec": 25,
+  "scroll_enable": null,
+  "enable_switch": null,
+  "left_click": "a2",
+  "right_click": 1,
+  "left_click_alt": null,
+  "right_click_alt": null,
+  "axis_threshold": 0.5,
+  "update_rate_hz": 125,
+  "auto_center": true
+}

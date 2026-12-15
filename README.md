@@ -1,5 +1,46 @@
 # Pocket Mouse
 
+## Pocket Mouse 6.0 — Mac app
+
+Pocket Mouse 6.0 is a Mac app. Opening it starts the mouse control and a settings page in your browser.
+
+**[Download Pocket Mouse 6.0](https://github.com/fpvclint-code/Pocket-mouse-v4/raw/main/Pocket-Mouse-App.zip)**
+
+### Install
+
+1. Unzip `Pocket-Mouse-App.zip`. You get **Pocket Mouse.app**.
+2. Drag **Pocket Mouse.app** into your Applications folder.
+3. Right-click **Pocket Mouse** and choose **Open**, then click **Open**. macOS blocks a first open from a download.
+   If there is no Open button, click **Done**, then **System Settings > Privacy & Security > Open Anyway**.
+   If it is still blocked, open Terminal and run this, then open the app again:
+
+   ```bash
+   xattr -dr com.apple.quarantine "/Applications/Pocket Mouse.app"
+   ```
+
+### Permissions
+
+Pocket Mouse runs in a Terminal window. That window is the app. Terminal needs both of these in **System Settings > Privacy & Security**:
+
+- **Input Monitoring**, so it can see the radio
+- **Accessibility**, so it can move the mouse
+
+The top of the settings page shows a green dot for each one when it is on. After you change Input Monitoring, quit Terminal completely with **Command-Q**, then open Pocket Mouse again.
+
+### Settings page
+
+The settings page opens in the browser at [http://127.0.0.1:8765](http://127.0.0.1:8765). Nothing on that page leaves your Mac.
+
+The page has a live stick view. You can set pointer speed, dead zone, curve, and the left/right and up/down flips. Click and scroll switches are mapped on the page, and **Learn** watches the radio while you flip the switch you want. **Pause mouse**, **Reset to defaults**, and **Quit Pocket Mouse** are on the page. Changes apply immediately.
+
+![Pocket Mouse 6.0 settings page](docs/settings.png)
+
+The source inside the app is in [`app/`](app/) if you want to read it. The zip above is the download.
+
+---
+
+# Pocket Mouse
+
 Pocket Mouse lets a RadioMaster Pocket, or any EdgeTX radio in USB Joystick (HID) mode, control the Mac mouse cursor.
 
 This is v5. It fixes the cursor sticking or jumping at full stick and at the screen edges.
